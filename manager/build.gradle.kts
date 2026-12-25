@@ -13,8 +13,12 @@ extra["androidBuildToolsVersion"] = "37.0.0"
 extra["androidCompileNdkVersion"] = libs.versions.ndk.get()
 extra["androidSourceCompatibility"] = JavaVersion.VERSION_21
 extra["androidTargetCompatibility"] = JavaVersion.VERSION_21
-extra["managerVersionCode"] = getVersionCode()
-extra["managerVersionName"] = getVersionName()
+// Doubao CI stamps the upstream release identity (e.g. v3.0.1 / 35203) so the
+// fork's build-only commits do not turn into a different version code.
+extra["managerVersionCode"] =
+    project.findProperty("VERSION_CODE")?.toString()?.toIntOrNull() ?: getVersionCode()
+extra["managerVersionName"] =
+    project.findProperty("VERSION_NAME")?.toString()?.takeIf { it.isNotBlank() } ?: getVersionName()
 
 fun getGitCommitCount(): Int {
     val process = Runtime.getRuntime().exec(arrayOf("git", "rev-list", "--count", "HEAD"))
