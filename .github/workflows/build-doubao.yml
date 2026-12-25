@@ -249,7 +249,9 @@ jobs:
           esac
           builtins="$($CLANG_PATH --print-resource-dir)/lib/linux/libclang_rt.builtins-${abi}-android.a"
           test -f "$builtins"
-          export RUSTFLAGS="-C target-feature=+crt-static -C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wno-unused-command-line-argument -C link-arg=$builtins"
+          # NDK 30's static libc.a also defines rust_eh_personality; allow the
+          # duplicate with Rust's own std symbol on this static binary.
+          export RUSTFLAGS="-C target-feature=+crt-static -C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wno-unused-command-line-argument -C link-arg=-Wl,--allow-multiple-definition -C link-arg=$builtins"
           cargo +stable build --package ksuinit --target "${{ matrix.target }}" --release
           cp "target/${{ matrix.target }}/release/ksuinit" "userspace/ksud/bin/$arch/ksuinit"
 
@@ -259,6 +261,8 @@ jobs:
         run: |
           set -euo pipefail
           source .github/scripts/setup-rust-build.sh "${{ matrix.target }}" 26
+          # NDK 30 + Rust 1.93 duplicate rust_eh_personality in static links.
+          export RUSTFLAGS="-C link-arg=-Wl,--allow-multiple-definition"
           cargo +stable build --target "${{ matrix.target }}" --release \
             --manifest-path userspace/ksud/Cargo.toml
 
